@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Food Diary 管理</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2328;--ink2:#4a5058;--sub:#7d838a;--line:rgba(31,35,40,.10);--bg:#f3f0eb;--card:#fff;--bg1:#5f7282;--bg4:#dfe6eb;--gr3:#ece6de;--warn:#b5776a;--yel:#c9a24a;
+--serif:"Cormorant Garamond",serif;--sans:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:linear-gradient(160deg,#f7f5f1,#eeeae4);min-height:100vh;font-size:14px;line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font-family:inherit;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 60px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ttl{font-family:var(--serif);font-style:italic;font-size:32px;line-height:1}
+.ttl small{font-family:var(--sans);font-style:normal;font-size:14px;font-weight:700;letter-spacing:.12em;margin-left:10px}
+.tact{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--sub)}
+.b{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13px}
+.b.dk{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 8px 24px rgba(60,64,70,.06)}
+.h{font-size:15px;font-weight:700;letter-spacing:.08em;margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.st{background:#fff;border-radius:16px;padding:12px 14px;border:1px solid var(--line)}
+.st .l{font-size:12px;color:var(--sub)}
+.st .v{font-family:var(--serif);font-size:34px;font-weight:600;line-height:1.1}
+.st .v small{font-family:var(--sans);font-size:12px;color:var(--sub);margin-left:3px}
+.cost{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--ink2)}
+.cost a{color:var(--bg1)}
+.ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;margin-bottom:8px}
+.ctl input{width:56px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;text-align:center}
+.ctl select{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;color:var(--sub);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}
+tr.row:hover{background:rgba(95,114,130,.06)}
+tr.row.sel{background:rgba(95,114,130,.12)}
+.nm b{font-weight:700}
+.nm small{display:none;color:var(--sub);font-size:11.5px}
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+.tag.y{background:rgba(201,162,74,.18);color:#7c6020}
+.tag.r{background:rgba(181,119,106,.18);color:#8a4a3e}
+.tag.g{background:var(--bg4);color:var(--bg1)}
+.empty{color:var(--sub);font-size:13px;padding:14px 0}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seg{display:flex;gap:6px}
+.seg button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.day{border-top:1px solid var(--line);padding:12px 0}
+.day:first-child{border-top:0}
+.dt{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dt b{font-size:15px}
+.tot{font-size:12.5px;color:var(--ink2)}
+.tot .k{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--ink)}
+.tot .ov{color:var(--warn);font-weight:700}
+.meals{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px}
+.ml{background:rgba(236,230,222,.45);border-radius:12px;padding:8px 10px}
+.ml .mh{font-size:11.5px;color:var(--bg1);font-weight:700;letter-spacing:.08em}
+.ml .it{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.ml .it span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.ml .memo{font-size:11px;color:var(--sub);margin:-2px 0 2px}
+.adv{margin-top:8px;background:rgba(95,114,130,.07);border-radius:12px;padding:10px 12px;white-space:pre-wrap;font-size:13px;line-height:1.8}
+.adv::before{content:"💬 その日のアドバイス";display:block;font-size:11.5px;color:var(--bg1);font-weight:700;margin-bottom:2px;white-space:normal}
+.chat .m{max-width:85%;width:fit-content;padding:8px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;font-size:13px;line-height:1.75}
+.chat .u{background:var(--ink);color:#fff;margin-left:auto}
+.chat .a{background:rgba(95,114,130,.08)}
+.mn{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:13px}
+.rep{white-space:pre-wrap;font-size:13px;line-height:1.8;border-top:1px solid var(--line);padding:8px 0}
+details summary{cursor:pointer;font-weight:700;letter-spacing:.06em;padding:6px 0}
+.login{max-width:380px;margin:12vh auto 0}
+.login label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
+.login input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.login .b{width:100%;margin-top:18px;padding:12px;font-size:14px;font-weight:700;letter-spacing:.1em}
+.err{color:var(--warn);font-size:13px;margin-top:10px;min-height:1em}
+.note{font-size:12px;color:var(--sub);margin-top:6px}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.hide-sp{display:none}.nm small.sp-only{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty">読み込み中…</div></div>
+<script src="config.js"></script>
+<script>
+(function(){
+const C=window.FD_WEB||{};
+const app=document.getElementById('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const comma=n=>Math.round(n||0).toLocaleString('ja-JP');
+const MEALS=[['b','朝'],['l','昼'],['d','夜'],['s','間食']];
+const K=['kcal','p','f','c'];
+function val(it,k){const b=it.base||{};const v=b[k]||0;if(b.g&&it.g&&it.g!=='不明')return v*it.g/b.g;return v;}
+function tot(items){const t={kcal:0,p:0,f:0,c:0};(items||[]).forEach(it=>K.forEach(k=>t[k]+=val(it,k)));return t;}
+const W=['日','月','火','水','木','金','土'];
+function fmtD(d){if(!d)return '—';const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'/'+x.getDate()+'（'+W[x.getDay()]+'）';}
+function addDays(d,n){const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);}
+function diffDays(a,b){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/864e5);}
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+/* ---- サーバーとのやりとり ---- */
+let sb=null;
+const API=window.FD_ADMIN_API||{
+  async init(){const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');sb=m.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true}});return !!(await sb.auth.getSession()).data.session;},
+  async signIn(email,pw){const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw {code:'login'};},
+  async signOut(){await sb.auth.signOut();},
+  async call(body){const s=(await sb.auth.getSession()).data.session;if(!s)throw {code:'login'};
+    const r=await fetch(C.supabaseUrl+'/functions/v1/'+(C.adminFn||'admin'),{method:'POST',headers:{'Content-Type':'application/json','apikey':C.supabaseAnonKey,'Authorization':'Bearer '+s.access_token},body:JSON.stringify(body)});
+    let j={};try{j=await r.json();}catch(e){}
+    if(!r.ok)throw {code:j.error||('http'+r.status)};return j;}
+};
+
+/* ---- 状態 ---- */
+let L=null,sel=null,U=null,range=lsGet('fdA_range',7),sortBy=lsGet('fdA_sort','last'),busy=false;
+let lim={gap:lsGet('fdA_gap',3),calls:lsGet('fdA_calls',30)};
+
+function errMsg(e){const c=e&&e.code;
+  if(c==='forbidden')return 'このアカウントには管理ページを見る権限がありません。Supabaseの ADMIN_EMAIL に登録したメールアドレスでログインしてください。';
+  if(c==='no_admin_email')return 'Supabaseの Secrets に ADMIN_EMAIL がまだ登録されていません。';
+  if(c==='login'||c==='unauthorized')return 'ログインし直してください。';
+  if(c==='http404')return '管理用の窓口（admin）がまだSupabaseにありません。';
+  return 'うまく読み込めませんでした（'+esc(c||'通信')+'）。少し待って「更新」を押してください。';}
+
+/* ---- ログイン画面 ---- */
+function loginView(msg){
+  app.innerHTML='<div class="login card"><div class="ttl">Food Diary<small>管理</small></div>'+
+  '<p class="note">アプリと同じメールアドレスとパスワードで入ります。</p>'+
+  '<label>メールアドレス</label><input id="em" type="email" autocomplete="username">'+
+  '<label>パスワード</label><input id="pw" type="password" autocomplete="current-password">'+
+  '<button class="b dk" id="go">ログイン</button><div class="err" id="er">'+(msg||'')+'</div></div>';
+  const go=async()=>{const em=document.getElementById('em').value.trim().toLowerCase(),pw=document.getElementById('pw').value;const er=document.getElementById('er');
+    if(!em||!pw){er.textContent='メールアドレスとパスワードを入れてください';return;}
+    er.textContent='確認中…';
+    try{await API.signIn(em,pw);await load();}catch(e){er.innerHTML=e&&e.code==='login'?'メールアドレスかパスワードが違います':errMsg(e);}};
+  document.getElementById('go').onclick=go;
+  document.getElementById('pw').onkeydown=e=>{if(e.key==='Enter')go();};
+}
+
+/* ---- 一覧 ---- */
+async function load(){
+  busy=true;try{L=await API.call({action:'list'});}catch(e){busy=false;if(e&&(e.code==='login'||e.code==='unauthorized'))return loginView();if(e&&e.code==='forbidden'){try{await API.signOut();}catch(x){}return loginView(errMsg(e));}app.innerHTML='<div class="card err">'+errMsg(e)+'</div><button class="b" onclick="location.reload()">更新</button>';return;}
+  busy=false;render();
+  if(sel)openUser(sel,true);
+}
+function flags(u){const f=[];
+  const gap=u.last?diffDays(L.today,u.last):null;
+  if(gap==null||gap>=lim.gap)f.push('y');
+  if(u.today>=lim.calls)f.push('r');
+  return {f,gap};}
+function sorted(){const l=L.list.slice();
+  if(sortBy==='last')l.sort((a,b)=>(a.last||'')<(b.last||'')?-1:(a.last||'')>(b.last||'')?1:0);
+  else if(sortBy==='today')l.sort((a,b)=>b.today-a.today||b.month-a.month);
+  else if(sortBy==='month')l.sort((a,b)=>b.month-a.month);
+  else l.sort((a,b)=>(a.nickname||a.email).localeCompare(b.nickname||b.email,'ja'));
+  return l;}
+function render(){
+  const l=L.list;const recT=l.filter(u=>u.recToday).length;const cT=l.reduce((a,u)=>a+u.today,0),cM=l.reduce((a,u)=>a+u.month,0);
+  let h='<div class="top"><div class="ttl">Food Diary<small>管理</small></div><div class="tact">'+fmtD(L.today)+' 時点 <button class="b" id="rf">更新</button><button class="b" id="lo">ログアウト</button></div></div>';
+  h+='<section class="card"><div class="stats">'+
+    '<div class="st"><div class="l">登録人数</div><div class="v">'+l.length+'<small>人</small></div></div>'+
+    '<div class="st"><div class="l">今日記録した人</div><div class="v">'+recT+'<small>人</small></div></div>'+
+    '<div class="st"><div class="l">自動計算（今日）</div><div class="v">'+comma(cT)+'<small>回</small></div></div>'+
+    '<div class="st"><div class="l">自動計算（今月）</div><div class="v">'+comma(cM)+'<small>回</small></div></div></div>'+
+    '<div class="cost">💴 実際にかかった料金は推測せず、Anthropicのページで確認します → <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com を開く</a>（ログイン後、左の「Settings」→「Billing」）</div></section>';
+  h+='<section class="card"><div class="h">受講生の一覧</div><div class="ctl">'+
+    '<label>🟡 記録がない日数 <input id="gap" type="number" min="1" max="30" value="'+lim.gap+'"> 日以上</label>'+
+    '<label>🔴 今日の計算回数 <input id="calls" type="number" min="1" max="999" value="'+lim.calls+'"> 回以上</label>'+
+    '<label>並び順 <select id="so">'+[['last','記録が止まっている順'],['today','今日の計算回数が多い順'],['month','今月の計算回数が多い順'],['name','名前順']].map(o=>'<option value="'+o[0]+'"'+(sortBy===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></div>';
+  if(!l.length)h+='<div class="empty">まだ登録している人がいません</div>';
+  else{h+='<div style="overflow-x:auto"><table><thead><tr><th>名前</th><th class="hide-sp">メールアドレス</th><th>最後の記録</th><th>直近7日</th><th>計算 今日</th><th>計算 今月</th></tr></thead><tbody>';
+    sorted().forEach(u=>{const {f,gap}=flags(u);
+      h+='<tr class="row'+(sel===u.id?' sel':'')+'" data-id="'+esc(u.id)+'"><td class="nm"><b>'+esc(u.nickname||'（名前なし）')+'</b>'+(f.includes('y')?'<span class="tag y">🟡 '+(gap==null?'記録なし':gap+'日あいてる')+'</span>':'')+(f.includes('r')?'<span class="tag r">🔴 計算多め</span>':'')+'<small class="sp-only">'+esc(u.email)+'</small></td>'+
+      '<td class="hide-sp">'+esc(u.email)+'</td><td>'+(u.last?fmtD(u.last):'—')+'</td><td class="n">'+u.days7+'日</td><td class="n">'+u.today+'</td><td class="n">'+u.month+'</td></tr>';});
+    h+='</tbody></table></div><div class="note">名前を押すと、その人の記録が下に出ます。</div>';}
+  h+='</section><div id="detail"></div>';
+  app.innerHTML=h;
+  document.getElementById('rf').onclick=()=>{app.querySelector('.tact').firstChild.textContent='読み込み中… ';load();};
+  document.getElementById('lo').onclick=async()=>{await API.signOut();sel=null;loginView();};
+  document.getElementById('gap').onchange=e=>{lim.gap=Math.max(1,+e.target.value||3);lsSet('fdA_gap',lim.gap);render();};
+  document.getElementById('calls').onchange=e=>{lim.calls=Math.max(1,+e.target.value||30);lsSet('fdA_calls',lim.calls);render();};
+  document.getElementById('so').onchange=e=>{sortBy=e.target.value;lsSet('fdA_sort',sortBy);render();};
+  app.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>openUser(tr.dataset.id));
+  if(sel&&U)renderUser();
+}
+
+/* ---- 1人の記録 ---- */
+async function openUser(id,keep){
+  sel=id;if(!keep){app.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('sel',tr.dataset.id===id));}
+  const box=document.getElementById('detail');if(box)box.innerHTML='<section class="card"><div class="empty">読み込み中…</div></section>';
+  try{U=await API.call({action:'user',id});U.id=id;}catch(e){if(box)box.innerHTML='<section class="card err">'+errMsg(e)+'</section>';return;}
+  renderUser();if(!keep&&box)box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderUser(){
+  const box=document.getElementById('detail');if(!box||!U)return;
+  const u=(L.list.find(x=>x.id===U.id))||{};
+  const from=addDays(U.today,-(range-1));
+  const keys=Object.keys(U.days||{}).filter(k=>k>=from&&k<=U.today).sort().reverse();
+  const tg=U.tgt;
+  let h='<section class="card"><div class="dhead"><div class="h" style="margin:0">'+esc(U.nickname||u.nickname||'（名前なし）')+' さんの記録 <span class="tag g">'+esc(U.email||u.email||'')+'</span></div>'+
+    '<div class="seg">'+[[1,'今日'],[7,'7日'],[30,'30日']].map(r=>'<button data-r="'+r[0]+'" class="'+(range===r[0]?'on':'')+'">'+r[1]+'</button>').join('')+'</div></div>';
+  h+='<div class="note">'+(tg?'目標の目安：1日 '+comma(tg.kcal)+' kcal・たんぱく質 '+comma(tg.p)+' g（'+fmtD(tg.day)+'時点の設定）':'目標：この人がアプリを更新後に開くと表示されます')+'</div>';
+  const shown=keys.filter(k=>{const d=U.days[k];return MEALS.some(m=>(d.meals[m[0]]||[]).length)||d.advice||d.weight!=null;});
+  if(!shown.length)h+='<div class="empty">この期間の記録はありません</div>';
+  shown.forEach(k=>{const d=U.days[k];const all=[].concat(...MEALS.map(m=>d.meals[m[0]]||[]));const t=tot(all);
+    h+='<div class="day"><div class="dt"><b>'+fmtD(k)+'</b><span class="tot"><span class="k'+(tg&&t.kcal>tg.kcal*1.1?' ov':'')+'">'+comma(t.kcal)+'</span> kcal'+(tg?' / '+comma(tg.kcal):'')+'　P '+comma(t.p)+'g・F '+comma(t.f)+'g・C '+comma(t.c)+'g'+(d.weight!=null?'　体重 '+esc(d.weight)+'kg':'')+'</span></div>';
+    const ms=MEALS.filter(m=>(d.meals[m[0]]||[]).length);
+    if(ms.length){h+='<div class="meals">'+ms.map(m=>{const its=d.meals[m[0]];const mt=tot(its);return '<div class="ml"><div class="mh">'+m[1]+'　'+comma(mt.kcal)+' kcal</div>'+its.map(it=>'<div class="it"><span>'+esc(it.name||'')+'</span><span>'+comma(val(it,'kcal'))+'</span></div>'+(it.memo?'<div class="memo">'+esc(it.memo)+'</div>':'')).join('')+'</div>';}).join('')+'</div>';}
+    if(d.advice)h+='<div class="adv">'+esc(d.advice)+'</div>';
+    h+='</div>';});
+  const chat=U.chat||[];
+  h+='<details'+(chat.length?' open':'')+'><summary>💭 相談のやりとり（'+chat.length+'件・新しい30件まで）</summary>'+(chat.length?'<div class="chat">'+chat.map(m=>'<div class="m '+(m.role==='user'?'u':'a')+'">'+esc(typeof m.content==='string'?m.content:'')+'</div>').join('')+'</div>':'<div class="empty">相談はありません（本人が消した場合も出ません）</div>')+'</details>';
+  const mn=U.savedMenus||[];
+  h+='<details><summary>🍱 保存した献立（'+mn.length+'件）</summary>'+(mn.length?mn.slice().reverse().map(m=>'<div class="mn"><b>'+esc(m.title||'献立')+'</b>　'+comma(tot(m.items).kcal)+' kcal<div class="note">'+(m.items||[]).map(it=>esc(it.name)).join('、')+'</div></div>').join(''):'<div class="empty">保存した献立はありません</div>')+'</details>';
+  const rp=Object.keys(U.reports||{}).sort().reverse().slice(0,5);
+  h+='<details><summary>📝 週のふりかえり（'+rp.length+'件）</summary>'+(rp.length?rp.map(k=>'<div class="rep"><b>'+fmtD(k)+'まで</b>\n'+esc(U.reports[k])+'</div>').join(''):'<div class="empty">ふりかえりはありません</div>')+'</details>';
+  h+='<div class="note">写真は本人のスマホの中だけにあるため、ここには出ません。このページから記録を変えることはできません。</div></section>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;lsSet('fdA_range',range);renderUser();});
+}
+
+(async()=>{try{const ok=await API.init();if(ok)await load();else loginView();}catch(e){app.innerHTML='<div class="card err">読み込めませんでした。ページを開き直してください。</div>';}})();
+})();
+</script>
+</body>
+</html>

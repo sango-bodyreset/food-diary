@@ -771,6 +771,7 @@ function prunePhotos(){
 }
 function save(){
   if(!storageOK)return;
+  try{if(S.profile&&S.profile.started){const g=targets(today());S.tgt={kcal:Math.round(g.kcal),p:Math.round(g.p),day:today()};}}catch(e){}
   try{localStorage.setItem(KEY,JSON.stringify(S));}
   catch(e){
     if(prunePhotos()){try{localStorage.setItem(KEY,JSON.stringify(S));toast('古い写真を整理して保存しました');return;}catch(_){}}
