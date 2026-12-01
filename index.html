@@ -1862,6 +1862,7 @@ function reviewHTML(dr){
   let h='<div class="sh-head"><button class="x" data-x>閉じる</button><div class="sh-title">'+esc(MEALNAME[dr.meal])+(dr.mode==='edit'?' を編集':'')+'</div><button class="ok" data-save '+(dr.loading||(!dr.items.length&&!(dr.mode==='text'&&(dr.text||'').trim()))?'disabled':'')+'>保存</button></div><div class="sh-body">';
   h+='<button class="tbtn" data-time><span>🕐 食べた時間</span><b>'+fmtT(dr.t)+'</b><i>変える</i></button>';
   if(dr.thumbBig)h+='<img class="photo-prev" src="'+dr.thumbBig+'" alt="">';
+  if(dr.mode==='edit'&&dr.photoId&&dr.thumbBig)h+='<button class="linkb" data-phrm style="display:block;margin:-6px 0 12px">📷 この写真を外す（数字は変わりません）</button>';
   if(dr.mode==='text'&&dr.voice){
     h+='<div class="vguide">'+KB_SVG+'<p>キーボードの右下にある <b>🎙マイク</b> を押して、食べたものを話してください。<br>話し終えたら右上の「保存」でOK。</p></div>';
   }
@@ -1914,6 +1915,14 @@ function bindReview(sh){
   sh.querySelectorAll('[data-name]').forEach(inp=>inp.oninput=()=>{const it=dr.items[+inp.dataset.name];it.name=inp.value;if(it.label)return;it._dirty=true;const b=$('[data-recalc="'+inp.dataset.name+'"]',sh);if(b)b.hidden=!inp.value.trim();});
   sh.querySelectorAll('[data-recalc]').forEach(b=>b.onclick=()=>recalcItem(dr,+b.dataset.recalc));
   sh.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{dr.items.splice(+b.dataset.del,1);rerenderReview();});
+  {const pr=$('[data-phrm]',sh);if(pr)pr.onclick=()=>{const d=getDay(cur);const id=dr.photoId;if(!d||!id)return;
+    if(!confirm('この品目から写真を外しますか？\nカロリーなどの数字は変わりません。'))return;
+    const own=d.meals[dr.meal]&&d.meals[dr.meal][dr.index];
+    const others=[];MEALS.forEach(m=>(d.meals[m[0]]||[]).forEach(it=>{if(it.photo===id&&it!==own)others.push(it);}));
+    const all=others.length&&confirm('同じ写真がほかの '+others.length+' 品にもついています。\nそちらからもまとめて外しますか？\n\nOK：まとめて外す\nキャンセル：この品目だけ外す');
+    if(own)delete own.photo;dr.items.forEach(it=>delete it.photo);if(all)others.forEach(it=>delete it.photo);
+    if(!MEALS.some(m=>(d.meals[m[0]]||[]).some(it=>it.photo===id)))delete d.photos[id];
+    dr.photoId=null;dr.thumbBig=null;save();render();rerenderReview();toast('写真を外しました');};}
   sh.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{dr.items[+b.dataset.open]._open=true;rerenderReview();});
   sh.querySelectorAll('[data-num]').forEach(inp=>inp.onchange=()=>{
     const it=dr.items[+inp.dataset.num];const nb={g:(it.g==='不明'?null:it.g)};K.forEach(k=>nb[k]=val(it,k));nb[inp.dataset.k]=Math.max(0,num(inp.value));it.base=nb;it.label=true;it._dirty=false;rerenderReview();
