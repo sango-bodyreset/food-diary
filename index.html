@@ -651,9 +651,9 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
 
   async function pull(){
     var r=await backend.load();var localAt=localStorage.getItem(SYNC)||'';var hasLocal=!!localStorage.getItem(KEY);
-    if(r&&r.data&&(!localAt||r.updated_at>localAt)&&!localStorage.getItem(DIRTY)){
-      origSet.call(localStorage,KEY,JSON.stringify(withLocalPhotos(r.data)));origSet.call(localStorage,SYNC,r.updated_at);
-      if(!sessionStorage.getItem('fdw_reloaded')){sessionStorage.setItem('fdw_reloaded','1');location.reload();return false;}
+    if(r&&r.data&&(!localAt||(r.updated_at>localAt&&!localStorage.getItem(DIRTY)))){
+      origSet.call(localStorage,KEY,JSON.stringify(withLocalPhotos(r.data)));origSet.call(localStorage,SYNC,r.updated_at);localStorage.removeItem(DIRTY);
+      var lr=+(sessionStorage.getItem('fdw_reloaded')||0);if(!(lr>Date.now()-15000)){sessionStorage.setItem('fdw_reloaded',String(Date.now()));location.reload();return false;}
     }else if((!r||!r.data)&&hasLocal){await push();}
     else if(localStorage.getItem(DIRTY)){await push();}
     sessionStorage.removeItem('fdw_reloaded');synced=true;return true;}
