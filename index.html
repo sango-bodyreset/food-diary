@@ -786,7 +786,7 @@ function getDay(s,create){
 }
 
 /* ---------- nutrition ---------- */
-function val(it,k){const b=it.base||{};const v=b[k]||0;if(b.g&&it.g&&it.g!=='不明')return v*it.g/b.g;return v;}
+function val(it,k){const b=it.base||{};let v=b[k]||0;if(k==='sugar'&&b.c!=null&&v>b.c)v=b.c;if(b.g&&it.g&&it.g!=='不明')return v*it.g/b.g;return v;}
 function emptyT(){return {kcal:0,p:0,f:0,c:0,sugar:0,salt:0,fiber:0,veg:0,staple:0};}
 function sumItems(items){const t=emptyT();(items||[]).forEach(it=>K.forEach(k=>t[k]+=val(it,k)));return t;}
 function dayTotals(s){const d=getDay(s);const t=emptyT();if(!d)return t;MEALS.forEach(m=>{const x=sumItems(d.meals[m[0]]);K.forEach(k=>t[k]+=x[k]);});return t;}
@@ -1881,7 +1881,7 @@ function reviewHTML(dr){
     h+='<div class="nut"><span><b>'+comma(val(it,'kcal'))+'</b> kcal</span><span>P <b>'+r1(val(it,'p'))+'</b></span><span>F <b>'+r1(val(it,'f'))+'</b></span><span>C <b>'+r1(val(it,'c'))+'</b></span><span>糖質 '+r1(val(it,'sugar'))+'</span><span>塩分 '+r1(val(it,'salt'))+'</span></div>';
     if(it.label)h+='<div class="lbadge">🏷 成分表示の数字</div>';
     if(aiReady()&&!it.label)h+='<button class="recalc" data-recalc="'+i+'" '+(it._dirty||it._busy?'':'hidden')+' '+(it._busy?'disabled':'')+'>'+(it._busy?'✨ 計算しています…':'この内容で計算しなおす')+'</button>';
-    if(it._open){h+='<div class="edit-g">'+[['kcal','kcal'],['p','P (g)'],['f','F (g)'],['c','C (g)'],['sugar','糖質 (g)'],['salt','塩分 (g)']].map(([k,l])=>'<div><label>'+l+'</label><input inputmode="decimal" data-num="'+i+'" data-k="'+k+'" value="'+r1(val(it,k))+'"></div>').join('')+'</div>';}
+    if(it._open){h+='<div class="edit-g">'+[['kcal','エネルギー kcal'],['p','たんぱく質 P (g)'],['f','脂質 F (g)'],['c','炭水化物 C (g)'],['sugar','糖質 (g)'],['fiber','食物繊維 (g)'],['salt','塩分 (g)'],['veg','野菜の量 (g)']].map(([k,l])=>'<div><label>'+l+'</label><input inputmode="decimal" data-num="'+i+'" data-k="'+k+'" value="'+r1(val(it,k))+'"></div>').join('')+'</div><p class="muted" style="font-size:11px;line-height:1.6;margin:6px 0 0">・食物繊維が成分表示にないときは、糖質＝炭水化物の数字でOK<br>・野菜が入った商品は、野菜の量をだいたいのgで入れると、野菜の目標（1日350g）に入ります</p>';}
     else h+='<button class="pill" data-open="'+i+'" style="margin-top:8px">🏷 数字を自分で直す（成分表示など）</button>';
     h+='</div>';
   });

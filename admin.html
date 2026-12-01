@@ -93,7 +93,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const comma=n=>Math.round(n||0).toLocaleString('ja-JP');
 const MEALS=[['b','朝'],['l','昼'],['d','夜'],['s','間食']];
 const K=['kcal','p','f','c'];
-function val(it,k){const b=it.base||{};const v=b[k]||0;if(b.g&&it.g&&it.g!=='不明')return v*it.g/b.g;return v;}
+function val(it,k){const b=it.base||{};let v=b[k]||0;if(k==="sugar"&&b.c!=null&&v>b.c)v=b.c;if(b.g&&it.g&&it.g!=='不明')return v*it.g/b.g;return v;}
 function tot(items){const t={kcal:0,p:0,f:0,c:0};(items||[]).forEach(it=>K.forEach(k=>t[k]+=val(it,k)));return t;}
 const W=['日','月','火','水','木','金','土'];
 function fmtD(d){if(!d)return '—';const x=new Date(d+'T00:00:00');return (x.getMonth()+1)+'/'+x.getDate()+'（'+W[x.getDay()]+'）';}
