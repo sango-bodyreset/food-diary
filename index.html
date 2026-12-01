@@ -638,13 +638,13 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
   window.FD_CHANGE_PW=function(){pwStep();};
 
   /* ---------- 記録の同期 ---------- */
-  function stripPhotos(t){try{var o=JSON.parse(t);Object.keys(o.days||{}).forEach(function(k){o.days[k].photos={};});return o;}catch(e){return null;}}
+  function stripPhotos(t){try{var o=JSON.parse(fixText(t));Object.keys(o.days||{}).forEach(function(k){o.days[k].photos={};});return o;}catch(e){return null;}}
   function withLocalPhotos(remote){try{var cur=JSON.parse(localStorage.getItem(KEY)||'{}');Object.keys(remote.days||{}).forEach(function(k){var lp=cur.days&&cur.days[k]&&cur.days[k].photos;if(lp)remote.days[k].photos=lp;});}catch(e){}return remote;}
   var timer=null,pushing=false,again=false;
   function schedulePush(){origSet.call(localStorage,DIRTY,'1');clearTimeout(timer);timer=setTimeout(push,1500);}
   async function push(){if(pushing){again=true;return;}pushing=true;
     try{var t=localStorage.getItem(KEY);if(t){var at=await backend.save(stripPhotos(t));origSet.call(localStorage,SYNC,at);localStorage.removeItem(DIRTY);status('');}}
-    catch(e){status('サーバーに保存できませんでした（通信を確認してね）');clearTimeout(timer);timer=setTimeout(push,30000);}
+    catch(e){try{localStorage.setItem('fd_lastsave',JSON.stringify({t:Date.now(),m:String(e&&(e.message||e.code)||e).slice(0,300)}));}catch(x){}status('サーバーに保存できませんでした（通信を確認してね）');clearTimeout(timer);timer=setTimeout(push,30000);}
     pushing=false;if(again){again=false;push();}}
   Storage.prototype.setItem=function(k,v){origSet.call(this,k,v);if(this===window.localStorage&&k===KEY&&synced&&backend&&backend.user)schedulePush();};
   window.addEventListener('pagehide',function(){if(localStorage.getItem(DIRTY))push();});
@@ -677,7 +677,7 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
   sampleFn.json=async function(input,opts){var r=await ask(input,opts);return parseJSON(r.text);};
   sampleFn.limits=async function(){return {images:{maxCount:5}};};
   window.claude={use:async function(name){await ready;return name==='sample'?sampleFn:null;}};
-  window.FD_LOGOUT=async function(){try{if(localStorage.getItem(DIRTY))await push();}catch(e){}await backend.logout();[KEY,SYNC,DIRTY].forEach(function(k){localStorage.removeItem(k);});location.reload();};
+  window.FD_LOGOUT=async function(){try{if(localStorage.getItem(DIRTY))await push();}catch(e){}if(localStorage.getItem(DIRTY)){alert('まだサーバーに保存できていない記録があるため、ログアウトを中止しました。\n記録を守るため、通信のよいところでアプリを開き直してから、もう一度お試しください。\n続くときは、らむに知らせてください。');return;}await backend.logout();[KEY,SYNC,DIRTY].forEach(function(k){localStorage.removeItem(k);});location.reload();};
 
   /* ---------- サーバーとのやりとり（Supabase／テスト用のにせもの） ---------- */
   function supabaseBackend(){var sb;var B={user:null,
