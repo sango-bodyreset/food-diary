@@ -664,8 +664,10 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
   function jday(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
   function aiCount(n,full){var o={};try{o=JSON.parse(localStorage.getItem('fd_aicnt')||'{}');}catch(e){}if(o.day!==jday())o={day:jday(),n:0};o.n=full?AILIM:o.n+n;try{localStorage.setItem('fd_aicnt',JSON.stringify(o));}catch(e){}}
   window.FD_AI_USED=function(){try{var o=JSON.parse(localStorage.getItem('fd_aicnt')||'{}');return o.day===jday()?o.n:0;}catch(e){return 0;}};
+  function fixText(t){return String(t).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g,'').replace(/(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g,'$1');}
   async function ask(input,opts){opts=opts||{};
     var messages=typeof input==='string'?[{role:'user',content:input}]:input.map(function(m){return {role:m.role,content:String(m.content)};});
+    messages.forEach(function(m){m.content=fixText(m.content);});
     var images=opts.images&&opts.images.length?await Promise.all(opts.images.map(blobToB64)):[];
     var text;try{text=await backend.ai(messages,images);aiCount(1);}catch(e){if(e&&e.code==='rate_limited'&&e.limit==='daily')aiCount(0,true);else if(e&&e.code!=='unavailable')aiCount(1);throw e;}
     if(opts.onText)try{opts.onText({text:text,delta:text});}catch(e){}
@@ -700,7 +702,7 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
       try{res=await fetch(C.supabaseUrl+'/functions/v1/ai',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(s?s.access_token:''),'apikey':C.supabaseAnonKey},body:JSON.stringify({messages:messages,images:images})});}
       catch(e){throw {code:'unavailable',message:'通信できませんでした'};}
       if(res.status===429){var jj={};try{jj=await res.json();}catch(e){}throw {code:'rate_limited',limit:jj.error==='daily_limit'?'daily':'',message:'上限'};}
-      if(!res.ok)throw {code:'unavailable',message:'サーバーエラー'};
+      if(!res.ok){var dj={};try{dj=await res.json();}catch(e){}try{localStorage.setItem('fd_lasterr',JSON.stringify({t:Date.now(),s:res.status,e:dj.error||'',st:dj.status||'',d:String(dj.detail||'').slice(0,300)}));}catch(e){}throw {code:'unavailable',message:'サーバーエラー'};}
       var j=await res.json();return String(j.text||'');}};return B;}
 
   function mockBackend(){var R='fd_mock_remote';var B={user:null,
@@ -2330,7 +2332,7 @@ async function doAdvice(btn){
     platBlock(s),
     (!recInfo(s)&&isChronic(s))?'\n【ふだんの傾向】最近7日の平均摂取カロリーが目標より多めです。食べすぎを責めたりリカバリーをすすめたりせず、ふだんの食事を一度にたくさん変えず、小さな一歩で少しずつ整える方向で伝える。':'',
     '','【直近3日】',prev,
-    y&&y.advice?'\n【昨日のアドバイス（同じ提案・言い回しは避ける）】\n'+y.advice.slice(0,400):'',
+    y&&y.advice?'\n【昨日のアドバイス（同じ提案・言い回しは避ける）】\n'+Array.from(y.advice).slice(0,400).join(''):'',
     '','【書き方】',
     '次の形で、全体400字程度で書いてください。',
     '1行目: '+(((S.profile&&S.profile.nick)||'').trim()?'「'+S.profile.nick.trim()+'さん今日もおつかれさまでした🧡」':'「今日もおつかれさまでした🧡」')+'（毎回まったく同じでなくてよい）',
