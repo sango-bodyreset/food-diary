@@ -660,10 +660,14 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
 
   /* ---------- Claudeの機能（sample） ---------- */
   function blobToB64(b){return new Promise(function(res,rej){var fr=new FileReader();fr.onload=function(){var s=String(fr.result);res({media_type:b.type||'image/jpeg',data:s.slice(s.indexOf(',')+1)});};fr.onerror=rej;fr.readAsDataURL(b);});}
+  var AILIM=+(C.dailyLimit||60);window.FD_AI_LIMIT=AILIM;
+  function jday(){return new Date(Date.now()+9*3600e3).toISOString().slice(0,10);}
+  function aiCount(n,full){var o={};try{o=JSON.parse(localStorage.getItem('fd_aicnt')||'{}');}catch(e){}if(o.day!==jday())o={day:jday(),n:0};o.n=full?AILIM:o.n+n;try{localStorage.setItem('fd_aicnt',JSON.stringify(o));}catch(e){}}
+  window.FD_AI_USED=function(){try{var o=JSON.parse(localStorage.getItem('fd_aicnt')||'{}');return o.day===jday()?o.n:0;}catch(e){return 0;}};
   async function ask(input,opts){opts=opts||{};
     var messages=typeof input==='string'?[{role:'user',content:input}]:input.map(function(m){return {role:m.role,content:String(m.content)};});
     var images=opts.images&&opts.images.length?await Promise.all(opts.images.map(blobToB64)):[];
-    var text=await backend.ai(messages,images);
+    var text;try{text=await backend.ai(messages,images);aiCount(1);}catch(e){if(e&&e.code==='rate_limited'&&e.limit==='daily')aiCount(0,true);else if(e&&e.code!=='unavailable')aiCount(1);throw e;}
     if(opts.onText)try{opts.onText({text:text,delta:text});}catch(e){}
     return {text:text,truncated:false};}
   function parseJSON(t){t=String(t||'').replace(/```json|```/g,'').trim();try{return JSON.parse(t);}catch(e){}var i=t.indexOf('{'),j=t.lastIndexOf('}');if(i>=0&&j>i){try{return JSON.parse(t.slice(i,j+1));}catch(e){}}var a=t.indexOf('['),b=t.lastIndexOf(']');if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1));}catch(e){}}throw {code:'invalid_argument',message:'JSONとして読めませんでした'};}
@@ -1313,6 +1317,20 @@ function aiErr(e){
   return 'うまく読み取れませんでした（'+lastAiCode+'）。もう一度試すか、手で入力してください。';
 }
 /* 計算をオンにする：ボタンを押したその場でClaudeを呼び、許可の確認を出す */
+let BL=null;
+function oldFailed(){const lim=addDays(today(),-3);return failedItems().filter(j=>j.k<lim).sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:0);}
+function blLeft(){return window.FD_AI_USED?(window.FD_AI_LIMIT||60)-window.FD_AI_USED():99;}
+function backlogHTML(){const n=oldFailed().length;if(!BL&&!n)return '';
+  if(BL&&BL.run)return '<div class="card" id="blBox" style="padding:12px 14px"><div class="muted" style="font-size:12.5px">⏳ 過去の分を計算中 <b style="color:var(--ink)">'+BL.done+'/'+BL.total+'</b></div></div>';
+  return '<div class="card" id="blBox" style="padding:12px 14px">'+(BL&&BL.msg?'<div class="muted" style="font-size:12px;margin-bottom:6px">'+esc(BL.msg)+'</div>':'')+(n?'<div class="row"><div class="muted" style="font-size:12.5px">過去の未計算 <b style="color:var(--ink)">'+n+'品</b></div><button class="pill dark" data-blrun>続きを計算する</button></div><div class="muted" style="font-size:11px;margin-top:4px">今日の分のために、1日10回は残して止まります</div>':'')+'</div>';}
+async function runBacklog(){if(BL&&BL.run)return;const list=oldFailed();if(!list.length)return;
+  if(blLeft()<=10){BL={msg:'今日はここまで（今日の分のために10回残しています）。明日また押すと続きから計算します'};render();return;}
+  if(!aiReady()){await aiTurnOn();if(!aiReady())return;}
+  BL={run:true,done:0,total:list.length};lastAiCode='';render();
+  for(const j of list){if(blLeft()<=10||lastAiCode==='rate_limited')break;const it=(getDay(j.k).meals[j.m]||[]).find(x=>x.id===j.id);if(!it)continue;it.failed=false;it.pending=true;RUNNING.add(it.id);
+    await bgEstimate(j.k,j.m,j.id,j.text,true);BL.done++;const bx=document.getElementById('blBox');if(bx)bx.innerHTML='<div class="muted" style="font-size:12.5px">⏳ 過去の分を計算中 <b style="color:var(--ink)">'+BL.done+'/'+BL.total+'</b></div>';}
+  const rest=oldFailed().length;BL={msg:rest?'今日はここまで（今日の分のために10回残しています）。明日また押すと続きから計算します':'過去の分の計算が終わりました🧡'};save();render();}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-blrun]');if(b){e.preventDefault();e.stopPropagation();runBacklog();}},true);
 function failedItems(){const out=[];for(const k in S.days){const d=S.days[k];for(const m of ['b','l','d','s'])(d.meals&&d.meals[m]||[]).forEach(x=>{if((x.failed||(x.pending&&!RUNNING.has(x.id)))&&!x.photo&&(x.srcText||x.name))out.push({k,m,id:x.id,text:x.srcText||x.name});});}return out;}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aion]');if(b){e.preventDefault();e.stopPropagation();aiTurnOn();}},true);
 async function aiTurnOn(){
@@ -1461,6 +1479,7 @@ function renderDay(){
   const t=dayTotals(cur),g=targets(cur);
   const isToday=cur===today();
   let h='';
+  if(isToday)h+=backlogHTML();
   h+='<div class="datebar fade"><button class="navb" data-act="prev">‹</button><div class="mid"><div class="eyebrow">Journal</div><div class="d">'+fmtDate(cur)+'</div>'+(isToday?'':'<button class="today" data-act="gotoday">今日にもどる</button>')+'</div><button class="navb" data-act="next" '+(isToday?'disabled':'')+'>›</button></div>';
   if(!storageOK)h+='<div class="banner">この画面では記録を保存できない状態です。Claudeのアプリかブラウザで開き直してください。</div>';
 
