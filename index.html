@@ -1158,7 +1158,7 @@ function impSchedule(){if(impTimer)clearTimeout(impTimer);if(!S.impPause||!impRe
 function impBarText(){const r=impRemain();if(!r)return '📥 過去の食事の計算が終わりました';const done=(S.impTotal-r)+'／'+S.impTotal+'食';
   if(impPaused())return '📥 いま混み合っているので、計算をお休みしています（'+done+'まで完了）🧡 数時間おくと、続きから計算します。くわしくはClaudeの設定の「使用状況」で確認できます';
   return '📥 過去の食事を計算中 '+done+(aiReady()?'':'（Claudeにログインすると進みます）');}
-async function runImport(force){
+async function runImport(force){return; /* 取り込み分の自動計算は停止 */
   if(IMPQ||!aiReady())return;if(!force&&impPaused()){impSchedule();return;}IMPQ=true;delete S.impPause;let paused=false;
   try{while(aiReady()){let job=null;
       outer:for(const k of Object.keys(S.days).sort()){const d=S.days[k];for(const m of ['b','l','d','s']){const it=(d.meals[m]||[]).find(x=>x.imp&&x.pending&&!x.failed&&!RUNNING.has(x.id));if(it){job={k,m,id:it.id,text:it.srcText||it.name};break outer;}}}
@@ -1301,7 +1301,6 @@ function aiReady(){return !!sample&&!aiOff;}
     }
   }catch(e){sample=null;}
   render();
-  if(impRemain())setTimeout(runImport,800);
 })();
 let lastAiCode='';
 function aiErr(e){
@@ -1320,7 +1319,7 @@ function aiErr(e){
 let BL=null;
 function oldFailed(){const lim=addDays(today(),-3);return failedItems().filter(j=>j.k<lim).sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:0);}
 function blLeft(){return window.FD_AI_USED?(window.FD_AI_LIMIT||60)-window.FD_AI_USED():99;}
-function backlogHTML(){const n=oldFailed().length;if(!BL&&!n)return '';
+function backlogHTML(){return '';const n=oldFailed().length;if(!BL&&!n)return '';
   if(BL&&BL.run)return '<div class="card" id="blBox" style="padding:12px 14px"><div class="muted" style="font-size:12.5px">⏳ 過去の分を計算中 <b style="color:var(--ink)">'+BL.done+'/'+BL.total+'</b></div></div>';
   return '<div class="card" id="blBox" style="padding:12px 14px">'+(BL&&BL.msg?'<div class="muted" style="font-size:12px;margin-bottom:6px">'+esc(BL.msg)+'</div>':'')+(n?'<div class="row"><div class="muted" style="font-size:12.5px">過去の未計算 <b style="color:var(--ink)">'+n+'品</b></div><button class="pill dark" data-blrun>続きを計算する</button></div><div class="muted" style="font-size:11px;margin-top:4px">今日の分のために、1日10回は残して止まります</div>':'')+'</div>';}
 async function runBacklog(){if(BL&&BL.run)return;const list=oldFailed();if(!list.length)return;
@@ -1494,7 +1493,7 @@ function renderDay(){
       if(d.stepWhy)h+='<div class="ymsg">教えてくれてありがとう。今日のアドバイスで、もっと小さくてやりやすい一歩を提案するね。</div>';}
     h+='</div></section>';
   }
-  {const r=impRemain();if(r&&S.impTotal)h+='<div class="banner" id="impBar" style="margin:0 0 12px">'+esc(impBarText())+'</div>';}
+  {const r=0;if(r&&S.impTotal)h+='<div class="banner" id="impBar" style="margin:0 0 12px">'+esc(impBarText())+'</div>';}
   h+=evCard(cur);
   h+=recCard(cur);
 
@@ -2656,7 +2655,7 @@ function openMenu(view_){
     h+=grp('学ぶ・予定')+mi('textbook','📚','教科書','産後Body Reset BOOK 第6章')+mi('events','🧳','旅行・イベントの予定','準備・旅行中のコツ・終わったあとのリカバリー');
     h+=grp('らむに送る')+mi('stage','🏅','ステージ達成！らむに送る','この期間の記録とまとめを送る');
     h+=grp('使い方')+mi('guide','📖','使い方','できること・100％使いこなすコツ');
-    h+=grp('設定・データ')+mi('settings','⚙️','せってい','目標・記録する項目')+mi('backup','☁️','バックアップをコピー','記録を保存しておく')+mi('restore','↩︎','バックアップから戻す','保存した記録を戻す')+mi('import','📥','記録の取り込み・計算しなおし','スプレッドシートから入れる／過去の食事を計算しなおす')+mi('wipe','🗑','データを消す','記録だけ消す／すべて消す');
+    h+=grp('設定・データ')+mi('settings','⚙️','せってい','目標・記録する項目')+mi('backup','☁️','バックアップをコピー','記録を保存しておく')+mi('restore','↩︎','バックアップから戻す','保存した記録を戻す')+mi('wipe','🗑','データを消す','記録だけ消す／すべて消す');
     if(window.FD_CHANGE_PW)h+=grp('アカウント')+mi('chpw','🔑','パスワードを変える','自分だけのパスワードにする')+mi('logout','🚪','ログアウト','このスマホからログアウトする');
   }else if(view_==='guide'){const sec=t=>'<div class="mgrp" style="margin-top:18px">'+t+'</div>';const row=(a,b)=>'<div class="gstep"><span class="gn" style="width:auto;min-width:28px;padding:0 8px;border-radius:14px;font-size:11px">'+a+'</span><div><p style="margin:0">'+b+'</p></div></div>';
     h+='<p style="font-size:13px;line-height:1.8;margin:0 0 4px">このアプリを100％使いこなすための使い方をまとめました</p>';
@@ -3467,6 +3466,7 @@ function openRestore(){
 }
 
 migrate();
+(function(){let ch=false;for(const k in S.days){const d=S.days[k];for(const m of ['b','l','d','s'])(d.meals&&d.meals[m]||[]).forEach(x=>{if(x.imp&&x.pending&&!RUNNING.has(x.id)){x.pending=false;x.failed=true;ch=true;}});}if(S.impTotal){S.impTotal=0;delete S.impPause;ch=true;}if(ch)save();})();
 render();
 })();
 </script>
