@@ -703,7 +703,9 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
       catch(e){throw {code:'unavailable',message:'通信できませんでした'};}
       if(res.status===429){var jj={};try{jj=await res.json();}catch(e){}throw {code:'rate_limited',limit:jj.error==='daily_limit'?'daily':'',message:'上限'};}
       if(!res.ok){var dj={};try{dj=await res.json();}catch(e){}try{localStorage.setItem('fd_lasterr',JSON.stringify({t:Date.now(),s:res.status,e:dj.error||'',st:dj.status||'',d:String(dj.detail||'').slice(0,300)}));}catch(e){}throw {code:'unavailable',message:'サーバーエラー'};}
-      var j=await res.json();return String(j.text||'');}};return B;}
+      var j=await res.json();var tx=String(j.text||'');var stp=String(j.stop||'');
+      if(!tx.trim()||stp==='max_tokens'){try{localStorage.setItem('fd_lasterr',JSON.stringify({t:Date.now(),s:200,e:tx.trim()?'too_long':'empty',st:stp,d:tx.slice(-200)}));}catch(e){}throw {code:tx.trim()?'too_long':'empty',stop:stp,message:'返事が空'};}
+      return tx;}};return B;}
 
   function mockBackend(){var R='fd_mock_remote';var B={user:null,
     init:async function(){B.user=sessionStorage.getItem('fd_mock_user')?{id:'u1'}:null;},
@@ -1315,6 +1317,8 @@ function aiErr(e){
   if(c==='image_rejected')return 'この写真は読み取れませんでした。別の写真か文字で入力してください。';
   if(c==='refused')return 'この内容は読み取れませんでした。文字で入力してください。';
   if(c==='cancelled')return '';
+  if(c==='empty')return 'AIから返事が返ってきませんでした（'+(e.stop||'理由不明')+'）。少し時間をおいて、もう一度押してみてください。';
+  if(c==='too_long')return 'AIの返事が長すぎて途中で止まりました（max_tokens）。もう一度押してみてください。';
   return 'うまく読み取れませんでした（'+lastAiCode+'）。もう一度試すか、手で入力してください。';
 }
 /* 計算をオンにする：ボタンを押したその場でClaudeを呼び、許可の確認を出す */
@@ -2351,6 +2355,7 @@ async function doAdvice(btn){
     TONE,voiceRules(),TEXTBOOK_RULE,'','アドバイス本文と【おすすめの一歩】と【要点】のみを出力してください。'].filter(x=>x!=='').join('\n');
   try{
     const r=await sample(prompt,{cache:false,onText:({text})=>{out.textContent=text.split('【要点】')[0].split('【おすすめの一歩】')[0].trim();}});
+    if(!String(r.text||'').trim())throw {code:'empty',stop:''};
     setAdvice(d,r.text);delete d.advSimple;
     if(prompt.includes('【体重の停滞】'))S.platLast=s;
     if(prompt.includes('【体重の停滞から】'))S.platMoved=S.platLast;
