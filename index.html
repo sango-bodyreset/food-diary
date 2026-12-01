@@ -1322,13 +1322,13 @@ async function aiTurnOn(){
     if(!s){lastAiCode='null';toast('自動計算が使えない状態です（null）。Claudeにログインしているか確認してください');return;}
     await s('「OK」とだけ返してください。');
   }catch(e){toast(aiErr(e));return;}
-  sample=s;aiOff=false;
+  sample=s;aiOff=false;lastAiCode='';
   if(!canImg){try{const l=await s.limits();canImg=!!(l&&l.images);}catch(e){}}
-  const list=failedItems();
+  const lim3=addDays(today(),-3);const list=failedItems().filter(j=>j.k>=lim3||j.k===cur);
   list.forEach(j=>{const it=(getDay(j.k).meals[j.m]||[]).find(x=>x.id===j.id);if(it){it.failed=false;it.pending=true;RUNNING.add(it.id);}});
   save();closeSheet();render();
   toast(list.length?'計算できるようになりました。'+list.length+'品を計算しています':'計算できるようになりました🧡');
-  for(const j of list){await bgEstimate(j.k,j.m,j.id,j.text,true);}
+  for(const j of list){if(lastAiCode==='rate_limited')break;await bgEstimate(j.k,j.m,j.id,j.text,true);}
   if(list.length){render();toast('計算しなおしました');}
 }
 function estimatePrompt(kind,text){
@@ -1625,7 +1625,7 @@ function openMeal(k){
   if(its.length){
     h+='<div class="items">';
     its.forEach((it,i)=>{const ph=it.photo&&d.photos[it.photo];const pend=it.pending&&RUNNING.has(it.id),fail=it.pending&&!pend||it.failed;
-      h+='<div class="swr" data-sw="'+i+'"><button class="swdel" data-swdel="'+i+'">削除</button><button class="item'+(pend?' pend':fail?' fail':'')+'" data-ed="'+i+'">'+(ph?'<img src="'+ph+'" alt="">':'<div class="ph">'+esc((it.name||'・').slice(0,1))+'</div>')+'<div><div class="nm">'+esc(it.name)+'</div><div class="sb">'+(k==='s'&&it.t?'🕐'+fmtT(it.t)+' ・ ':'')+(pend?'栄養を計算しています':fail?'推定できませんでした・タップして直す':(it.g==='不明'||!it.g?'量 不明':it.g+'g')+' ・ P'+r1(val(it,'p'))+' F'+r1(val(it,'f'))+' C'+r1(val(it,'c')))+'</div>'+(!pend&&!fail&&(it.memo||it.src)?'<div class="sb" style="opacity:.75;font-size:10.5px">'+(it.src==='mext'?'📗成分表':'')+(it.src==='mext'&&it.memo?' ・ ':'')+esc(it.memo||'')+'</div>':'')+'</div><div class="kk">'+(pend||fail?'–':comma(val(it,'kcal'))+'<small>kcal</small>')+'</div></button></div>';});
+      h+='<div class="swr" data-sw="'+i+'"><button class="swdel" data-swdel="'+i+'">削除</button><button class="item'+(pend?' pend':fail?' fail':'')+'" data-ed="'+i+'">'+(ph?'<img src="'+ph+'" alt="">':'<div class="ph">'+esc((it.name||'・').slice(0,1))+'</div>')+'<div><div class="nm">'+esc(it.name)+'</div><div class="sb">'+(k==='s'&&it.t?'🕐'+fmtT(it.t)+' ・ ':'')+(pend?'栄養を計算しています':fail?'未計算・タップすると計算できます':(it.g==='不明'||!it.g?'量 不明':it.g+'g')+' ・ P'+r1(val(it,'p'))+' F'+r1(val(it,'f'))+' C'+r1(val(it,'c')))+'</div>'+(!pend&&!fail&&(it.memo||it.src)?'<div class="sb" style="opacity:.75;font-size:10.5px">'+(it.src==='mext'?'📗成分表':'')+(it.src==='mext'&&it.memo?' ・ ':'')+esc(it.memo||'')+'</div>':'')+'</div><div class="kk">'+(pend||fail?'–':comma(val(it,'kcal'))+'<small>kcal</small>')+'</div></button></div>';});
     h+='</div>';
     if(k!=='s'&&!its.every(x=>x.pending||x.failed)){const ck=(ok,txt)=>'<span class="mck '+(ok?'ok':'ng')+'">'+(ok?'✓ ':'')+txt+'</span>';const st=Math.round(mt.staple);
       h+='<div class="mcks">'+ck(mt.p>=MEAL_T.p,'P '+Math.round(mt.p)+'g')+ck(mt.f<=MEAL_T.f,'F '+Math.round(mt.f)+'g')+(st>0?ck(st>=MEAL_T.stLo&&st<=MEAL_T.stHi,'主食 '+st+'g'):'<span class="mck">主食なし</span>')+ck(mt.kcal<=g.meal*1.1,comma(mt.kcal)+' / '+comma(g.meal)+'kcal')+'</div><div class="muted" style="font-size:10.5px;margin-top:4px">1食の目安：P20g以上・F15g以内・主食100〜150g・'+comma(g.meal)+'kcal</div>';}
