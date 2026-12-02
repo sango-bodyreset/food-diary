@@ -217,9 +217,16 @@ function renderUser(){
   h+='<details><summary>🍱 保存した献立（'+mn.length+'件）</summary>'+(mn.length?mn.slice().reverse().map(m=>'<div class="mn"><b>'+esc(m.title||'献立')+'</b>　'+comma(tot(m.items).kcal)+' kcal<div class="note">'+(m.items||[]).map(it=>esc(it.name)).join('、')+'</div></div>').join(''):'<div class="empty">保存した献立はありません</div>')+'</details>';
   const rp=Object.keys(U.reports||{}).sort().reverse().slice(0,5);
   h+='<details><summary>📝 週のふりかえり（'+rp.length+'件）</summary>'+(rp.length?rp.map(k=>'<div class="rep"><b>'+fmtD(k)+'まで</b>\n'+esc(U.reports[k])+'</div>').join(''):'<div class="empty">ふりかえりはありません</div>')+'</details>';
+  h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button class="b" id="bkcp">📋 バックアップの文章をコピー</button><div class="note">記録が見えなくなったときに使います。コピーした文章を本人に送り、アプリのメニュー →「バックアップから戻す」に貼り付けてもらうと、サーバーに残っている記録が戻ります。</div><div class="note" id="bkmsg"></div></div>';
   h+='<div class="note">写真は本人のスマホの中だけにあるため、ここには出ません。このページから記録を変えることはできません。</div></section>';
   box.innerHTML=h;
   box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;lsSet('fdA_range',range);renderUser();});
+  const bk=document.getElementById('bkcp');if(bk)bk.onclick=async()=>{const m=document.getElementById('bkmsg');m.textContent='作成中…';
+    try{const r=await API.call({action:'export',id:U.id});if(r.list){m.textContent='Supabaseの「admin」の貼り替えがまだのようです';return;}if(!r.data||!r.data.days){m.textContent='サーバーに記録がありません';return;}
+      const o=r.data;Object.keys(o.days).forEach(k=>{o.days[k].photos={};});const txt='SBR-BACKUP:'+JSON.stringify(o);
+      try{await navigator.clipboard.writeText(txt);m.textContent='コピーしました（'+Object.keys(o.days).length+'日分）。本人へのメッセージに貼り付けてください。';}
+      catch(e){const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='width:100%;height:120px;font-size:11px';m.textContent='下の文章を全部選んでコピーしてください：';m.appendChild(ta);ta.select();}
+    }catch(e){m.textContent=errMsg(e);}};
 }
 
 (async()=>{try{const ok=await API.init();if(ok)await load();else loginView();}catch(e){app.innerHTML='<div class="card err">読み込めませんでした。ページを開き直してください。</div>';}})();

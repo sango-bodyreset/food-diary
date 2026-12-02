@@ -38,6 +38,11 @@ Deno.serve(async (req) => {
   const today = jst();
   const month = today.slice(0, 7);
 
+  if (body.action === "export" && body.id) {
+    const { data: row } = await admin.from("fd_state").select("data").eq("user_id", body.id).maybeSingle();
+    return json({ data: row?.data || null });
+  }
+
   if (body.action === "user" && body.id) {
     const { data: row } = await admin.from("fd_state").select("user_id,email,nickname,updated_at,data").eq("user_id", body.id).maybeSingle();
     const { data: use } = await admin.from("fd_usage").select("day,count").eq("user_id", body.id).gte("day", addDays(today, -30));
