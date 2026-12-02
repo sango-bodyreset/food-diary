@@ -56,11 +56,19 @@ Deno.serve(async (req) => {
     return { role: m.role, content: m.content };
   });
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
+  // 返事の前に「考える」時間をとらない設定（速く・安く・返事が途中で切れないように）
+  // deno-lint-ignore no-explicit-any
+  const thinking: any = /sonnet-5-5/.test(model) ? { type: "between_tools" } : /haiku-5-5/.test(model) ? { type: "disabled" } : undefined;
+  const call = (withThinking: boolean) => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 4000, messages }),
+    body: JSON.stringify(withThinking && thinking ? { model, max_tokens: 6000, messages, thinking } : { model, max_tokens: 6000, messages }),
   });
+  let r = await call(true);
+  if (r.status === 400 && thinking) {
+    const t = await r.clone().text();
+    if (/thinking/i.test(t)) r = await call(false); // この設定が使えないモデルのときは、設定なしでやり直す
+  }
   if (r.status === 429 || r.status === 529) return json({ error: "busy" }, 429);
   if (!r.ok) return json({ error: "claude_error", status: r.status, detail: (await r.text()).slice(0, 500) }, 502);
   const out = await r.json();
