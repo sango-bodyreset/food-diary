@@ -636,6 +636,10 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
       o.querySelector('#fdw-later').onclick=closeOverlay;}
     draw();}
   window.FD_CHANGE_PW=function(){pwStep();};
+  window.FD_FORCE_PULL=async function(){if(!confirm('サーバーに保存されている記録を読み込みます。\nこのスマホの中の記録は、サーバーの記録に置き換わります。よろしいですか？'))return;
+    try{var r=await backend.load();if(!r||!r.data||!r.data.days){alert('サーバーに記録が見つかりませんでした。らむに知らせてください。');return;}
+      origSet.call(localStorage,KEY,JSON.stringify(withLocalPhotos(r.data)));origSet.call(localStorage,SYNC,r.updated_at);localStorage.removeItem(DIRTY);location.reload();}
+    catch(e){alert('読み込めませんでした。通信のよいところで、もう一度お試しください。');}};
 
   /* ---------- 記録の同期 ---------- */
   function stripPhotos(t){try{var o=JSON.parse(fixText(t));Object.keys(o.days||{}).forEach(function(k){o.days[k].photos={};});return o;}catch(e){return null;}}
@@ -643,7 +647,9 @@ input,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
   var timer=null,pushing=false,again=false;
   function schedulePush(){origSet.call(localStorage,DIRTY,'1');clearTimeout(timer);timer=setTimeout(push,1500);}
   async function push(){if(pushing){again=true;return;}pushing=true;
-    try{var t=localStorage.getItem(KEY);if(t){var at=await backend.save(stripPhotos(t));origSet.call(localStorage,SYNC,at);localStorage.removeItem(DIRTY);status('');}}
+    try{var t=localStorage.getItem(KEY);if(t){var loc=stripPhotos(t);var nl=Object.keys((loc&&loc.days)||{}).length;
+      if(nl<5){var rm=await backend.load();var nr=Object.keys((rm&&rm.data&&rm.data.days)||{}).length;if(nr>=nl+5){status('サーバーの記録の方が多いため、保存を止めました。メニューの「サーバーの記録を読み込む」を押してください');pushing=false;return;}}
+      var at=await backend.save(loc);origSet.call(localStorage,SYNC,at);localStorage.removeItem(DIRTY);status('');}}
     catch(e){try{localStorage.setItem('fd_lastsave',JSON.stringify({t:Date.now(),m:String(e&&(e.message||e.code)||e).slice(0,300)}));}catch(x){}status('サーバーに保存できませんでした（通信を確認してね）');clearTimeout(timer);timer=setTimeout(push,30000);}
     pushing=false;if(again){again=false;push();}}
   Storage.prototype.setItem=function(k,v){origSet.call(this,k,v);if(this===window.localStorage&&k===KEY&&synced&&backend&&backend.user)schedulePush();};
@@ -2664,7 +2670,7 @@ function openMenu(view_){
     h+=grp('らむに送る')+mi('stage','🏅','ステージ達成！らむに送る','この期間の記録とまとめを送る');
     h+=grp('使い方')+mi('guide','📖','使い方','できること・100％使いこなすコツ');
     h+=grp('設定・データ')+mi('settings','⚙️','せってい','目標・記録する項目')+mi('backup','☁️','バックアップをコピー','記録を保存しておく')+mi('restore','↩︎','バックアップから戻す','保存した記録を戻す')+mi('wipe','🗑','データを消す','記録だけ消す／すべて消す');
-    if(window.FD_CHANGE_PW)h+=grp('アカウント')+mi('chpw','🔑','パスワードを変える','自分だけのパスワードにする')+mi('logout','🚪','ログアウト','このスマホからログアウトする');
+    if(window.FD_CHANGE_PW)h+=grp('アカウント')+mi('chpw','🔑','パスワードを変える','自分だけのパスワードにする')+mi('logout','🚪','ログアウト','このスマホからログアウトする')+(window.FD_FORCE_PULL?mi('fpull','🔄','サーバーの記録を読み込む','記録が見えないときに'):'');
   }else if(view_==='guide'){const sec=t=>'<div class="mgrp" style="margin-top:18px">'+t+'</div>';const row=(a,b)=>'<div class="gstep"><span class="gn" style="width:auto;min-width:28px;padding:0 8px;border-radius:14px;font-size:11px">'+a+'</span><div><p style="margin:0">'+b+'</p></div></div>';
     h+='<p style="font-size:13px;line-height:1.8;margin:0 0 4px">このアプリを100％使いこなすための使い方をまとめました</p>';
     h+=sec('このアプリでできること')+GUIDE_CAN.map(g=>'<div class="gstep"><span class="gn" style="background:none;font-size:20px">'+g[0]+'</span><div><b>'+g[1]+'</b><p>'+g[2]+'</p></div></div>').join('');
@@ -2684,6 +2690,7 @@ function openMenu(view_){
       else if(k==='import'){wrap.classList.remove('side');openImport();}
       else if(k==='wipe'){wrap.classList.remove('side');openWipe();}
       else if(k==='chpw'){closeSheet();window.FD_CHANGE_PW&&window.FD_CHANGE_PW();}
+      else if(k==='fpull'){closeSheet();window.FD_FORCE_PULL&&window.FD_FORCE_PULL();}
       else if(k==='logout'){closeSheet();if(window.FD_LOGOUT&&confirm('ログアウトしますか？（記録はサーバーに残っています）'))window.FD_LOGOUT();}
       else if(k==='textbook'){wrap.classList.remove('side');openTextbook();}
       else if(k==='settings'||k==='graph'){closeSheet();tab=k==='graph'?'insights':'settings';render();window.scrollTo({top:0});}
