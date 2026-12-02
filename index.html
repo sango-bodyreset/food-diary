@@ -2669,8 +2669,8 @@ function openMenu(view_){
     h+=grp('学ぶ・予定')+mi('textbook','📚','教科書','産後Body Reset BOOK 第6章')+mi('events','🧳','旅行・イベントの予定','準備・旅行中のコツ・終わったあとのリカバリー');
     h+=grp('らむに送る')+mi('stage','🏅','ステージ達成！らむに送る','この期間の記録とまとめを送る');
     h+=grp('使い方')+mi('guide','📖','使い方','できること・100％使いこなすコツ');
-    h+=grp('設定・データ')+mi('settings','⚙️','せってい','目標・記録する項目')+mi('backup','☁️','バックアップをコピー','記録を保存しておく')+mi('restore','↩︎','バックアップから戻す','保存した記録を戻す')+mi('wipe','🗑','データを消す','記録だけ消す／すべて消す');
-    if(window.FD_CHANGE_PW)h+=grp('アカウント')+mi('chpw','🔑','パスワードを変える','自分だけのパスワードにする')+mi('logout','🚪','ログアウト','このスマホからログアウトする')+(window.FD_FORCE_PULL?mi('fpull','🔄','サーバーの記録を読み込む','記録が見えないときに'):'');
+    h+=grp('設定・データ')+mi('settings','⚙️','せってい','目標・記録する項目')+mi('backup','☁️','バックアップをコピー','記録を保存しておく')+mi('restore','↩︎','バックアップから戻す','保存した記録を戻す')+(window.FD_FORCE_PULL?mi('fpull','🔄','サーバーの記録を読み込む','記録が見えないときに'):'')+mi('wipe','🗑','データを消す','記録だけ消す／すべて消す');
+    if(window.FD_CHANGE_PW)h+=grp('アカウント')+mi('chpw','🔑','パスワードを変える','自分だけのパスワードにする')+mi('logout','🚪','ログアウト','このスマホからログアウトする');
   }else if(view_==='guide'){const sec=t=>'<div class="mgrp" style="margin-top:18px">'+t+'</div>';const row=(a,b)=>'<div class="gstep"><span class="gn" style="width:auto;min-width:28px;padding:0 8px;border-radius:14px;font-size:11px">'+a+'</span><div><p style="margin:0">'+b+'</p></div></div>';
     h+='<p style="font-size:13px;line-height:1.8;margin:0 0 4px">このアプリを100％使いこなすための使い方をまとめました</p>';
     h+=sec('このアプリでできること')+GUIDE_CAN.map(g=>'<div class="gstep"><span class="gn" style="background:none;font-size:20px">'+g[0]+'</span><div><b>'+g[1]+'</b><p>'+g[2]+'</p></div></div>').join('');
