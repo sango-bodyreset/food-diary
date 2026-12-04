@@ -146,6 +146,25 @@ async function load(){
   busy=false;render();
   if(sel)openUser(sel,true);
 }
+function sgn(v){if(v==null)return '<span style="color:var(--sub)">—</span>';const t=(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(1)+'kg';return '<span style="color:'+(v<0?'#4a7a5c':v>0?'var(--warn)':'var(--ink2)')+'">'+t+'</span>';}
+function wChange(u){if(u.wFirst==null)return '<span style="color:var(--sub)">—</span>';const d=Math.round((u.wLast-u.wFirst)*10)/10;return u.wFirst.toFixed(1)+' → '+u.wLast.toFixed(1)+'<br><small>('+sgn(d)+')</small>';}
+let wRange=lsGet('fdA_wr',90);
+function lineSVG(pts,key,unit,color){const P=pts.filter(x=>x[key]!=null);if(P.length<2)return '<div class="empty">記録が2回以上になるとグラフが出ます</div>';
+  const W=640,H=180,L=44,R=12,T=12,B=26;const t0=Date.parse(P[0].d),t1=Date.parse(P[P.length-1].d)||t0+1;const vs=P.map(x=>x[key]);let mn=Math.min(...vs),mx=Math.max(...vs);if(mx-mn<1){const c=(mx+mn)/2;mn=c-0.5;mx=c+0.5;}const pad=(mx-mn)*0.12;mn-=pad;mx+=pad;
+  const X=d=>L+(W-L-R)*((Date.parse(d)-t0)/Math.max(1,t1-t0)),Y=v=>T+(H-T-B)*(1-(v-mn)/(mx-mn));
+  let g='';for(let i=0;i<=3;i++){const v=mn+(mx-mn)*i/3;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(31,35,40,.08)"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" font-size="11" text-anchor="end" fill="#7d838a">'+v.toFixed(1)+'</text>';}
+  g+='<text x="'+L+'" y="'+(H-6)+'" font-size="11" fill="#7d838a">'+fmtD(P[0].d)+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" font-size="11" text-anchor="end" fill="#7d838a">'+fmtD(P[P.length-1].d)+'</text>';
+  const path=P.map((x,i)=>(i?'L':'M')+X(x.d).toFixed(1)+' '+Y(x[key]).toFixed(1)).join(' ');
+  const dots=P.map(x=>'<circle cx="'+X(x.d).toFixed(1)+'" cy="'+Y(x[key]).toFixed(1)+'" r="3" fill="'+color+'"><title>'+fmtD(x.d)+' '+x[key]+unit+'</title></circle>').join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;height:auto;display:block">'+g+'<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+dots+'</svg>';}
+function weightHTML(){const all=U.weights||[];if(!all.length)return '<div class="note" style="margin:10px 0">体重の記録はまだありません</div>';
+  const from=wRange?addDays(U.today,-(wRange-1)):'0000';const P=all.filter(x=>x.d>=from);
+  const W=P.filter(x=>x.w!=null),F=P.filter(x=>x.f!=null);
+  let h='<div style="margin:12px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>⚖️ 体重の変化</b><div class="seg">'+[[30,'30日'],[90,'90日'],[0,'全部']].map(r=>'<button data-wr="'+r[0]+'" class="'+(wRange===r[0]?'on':'')+'">'+r[1]+'</button>').join('')+'</div></div>';
+  if(W.length){const ws=W.map(x=>x.w);const mn=Math.min(...ws);const mnD=W.find(x=>x.w===mn).d;h+='<div class="note">はじめ '+W[0].w.toFixed(1)+'kg（'+fmtD(W[0].d)+'）　最低 '+mn.toFixed(1)+'kg（'+fmtD(mnD)+'）　最新 '+W[W.length-1].w.toFixed(1)+'kg（'+fmtD(W[W.length-1].d)+'）　変化 '+sgn(Math.round((W[W.length-1].w-W[0].w)*10)/10)+'</div>';}
+  h+=lineSVG(P,'w','kg','#5f7282');
+  if(F.length>=2){h+='<div style="margin:10px 0 4px"><b>体脂肪率</b><span class="note">　はじめ '+F[0].f+'％ → 最新 '+F[F.length-1].f+'％</span></div>'+lineSVG(P,'f','％','#b5776a');}
+  return h;}
 function flags(u){const f=[];
   const gap=u.last?diffDays(L.today,u.last):null;
   if(gap==null||gap>=lim.gap)f.push('y');
@@ -171,10 +190,10 @@ function render(){
     '<label>🔴 今日の計算回数 <input id="calls" type="number" min="1" max="999" value="'+lim.calls+'"> 回以上</label>'+
     '<label>並び順 <select id="so">'+[['last','記録が止まっている順'],['today','今日の計算回数が多い順'],['month','今月の計算回数が多い順'],['name','名前順']].map(o=>'<option value="'+o[0]+'"'+(sortBy===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label></div>';
   if(!l.length)h+='<div class="empty">まだ登録している人がいません</div>';
-  else{h+='<div style="overflow-x:auto"><table><thead><tr><th>名前</th><th class="hide-sp">メールアドレス</th><th>最後の記録</th><th>直近7日</th><th>計算 今日</th><th>計算 今月</th></tr></thead><tbody>';
+  else{h+='<div style="overflow-x:auto"><table><thead><tr><th>名前</th><th class="hide-sp">メールアドレス</th><th>最後の記録</th><th>直近7日</th><th>体重の変化</th><th>直近2週</th><th>計算 今日</th><th>計算 今月</th></tr></thead><tbody>';
     sorted().forEach(u=>{const {f,gap}=flags(u);
       h+='<tr class="row'+(sel===u.id?' sel':'')+'" data-id="'+esc(u.id)+'"><td class="nm"><b>'+esc(u.nickname||'（名前なし）')+'</b>'+(f.includes('y')?'<span class="tag y">🟡 '+(gap==null?'記録なし':gap+'日あいてる')+'</span>':'')+(f.includes('r')?'<span class="tag r">🔴 計算多め</span>':'')+'<small class="sp-only">'+esc(u.email)+'</small></td>'+
-      '<td class="hide-sp">'+esc(u.email)+'</td><td>'+(u.last?fmtD(u.last):'—')+'</td><td class="n">'+u.days7+'日</td><td class="n">'+u.today+'</td><td class="n">'+u.month+'</td></tr>';});
+      '<td class="hide-sp">'+esc(u.email)+'</td><td>'+(u.last?fmtD(u.last):'—')+'</td><td class="n">'+u.days7+'日</td><td class="n">'+wChange(u)+'</td><td class="n">'+sgn(u.w14)+'</td><td class="n">'+u.today+'</td><td class="n">'+u.month+'</td></tr>';});
     h+='</tbody></table></div><div class="note">名前を押すと、その人の記録が下に出ます。</div>';}
   h+='</section><div id="detail"></div>';
   app.innerHTML=h;
@@ -202,6 +221,7 @@ function renderUser(){
   const tg=U.tgt;
   let h='<section class="card"><div class="dhead"><div class="h" style="margin:0">'+esc(U.nickname||u.nickname||'（名前なし）')+' さんの記録 <span class="tag g">'+esc(U.email||u.email||'')+'</span></div>'+
     '<div class="seg">'+[[1,'今日'],[7,'7日'],[30,'30日']].map(r=>'<button data-r="'+r[0]+'" class="'+(range===r[0]?'on':'')+'">'+r[1]+'</button>').join('')+'</div></div>';
+  h+=weightHTML();
   h+='<div class="note">'+(tg?'目標の目安：1日 '+comma(tg.kcal)+' kcal・たんぱく質 '+comma(tg.p)+' g（'+fmtD(tg.day)+'時点の設定）':'目標：この人がアプリを更新後に開くと表示されます')+'</div>';
   const shown=keys.filter(k=>{const d=U.days[k];return MEALS.some(m=>(d.meals[m[0]]||[]).length)||d.advice||d.weight!=null;});
   if(!shown.length)h+='<div class="empty">この期間の記録はありません</div>';
@@ -220,6 +240,7 @@ function renderUser(){
   h+='<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><button class="b" id="bkcp">📋 バックアップの文章をコピー</button><div class="note">記録が見えなくなったときに使います。コピーした文章を本人に送り、アプリのメニュー →「バックアップから戻す」に貼り付けてもらうと、サーバーに残っている記録が戻ります。</div><div class="note" id="bkmsg"></div></div>';
   h+='<div class="note">写真は本人のスマホの中だけにあるため、ここには出ません。このページから記録を変えることはできません。</div></section>';
   box.innerHTML=h;
+  box.querySelectorAll('[data-wr]').forEach(b=>b.onclick=()=>{wRange=+b.dataset.wr;lsSet('fdA_wr',wRange);renderUser();});
   box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{range=+b.dataset.r;lsSet('fdA_range',range);renderUser();});
   const bk=document.getElementById('bkcp');if(bk)bk.onclick=async()=>{const m=document.getElementById('bkmsg');m.textContent='作成中…';
     try{const r=await API.call({action:'export',id:U.id});if(r.list){m.textContent='Supabaseの「admin」の貼り替えがまだのようです';return;}if(!r.data||!r.data.days){m.textContent='サーバーに記録がありません';return;}

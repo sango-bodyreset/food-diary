@@ -14,6 +14,9 @@ const json = (body: unknown, status = 200) =>
 const jst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => jst(Date.parse(d + "T00:00:00Z") - 9 * 3600e3 + n * 86400e3);
 // deno-lint-ignore no-explicit-any
+// deno-lint-ignore no-explicit-any
+const num = (v: any) => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
+// deno-lint-ignore no-explicit-any
 const hasMeals = (d: any) => !!d && !!d.meals && Object.values(d.meals).some((a) => Array.isArray(a) && a.length > 0);
 
 Deno.serve(async (req) => {
@@ -58,6 +61,8 @@ Deno.serve(async (req) => {
       today, email: row?.email || "", nickname: row?.nickname || "", updated_at: row?.updated_at || null,
       tgt: s.tgt || null, days, chat: (s.chat || []).slice(-30), savedMenus: (s.savedMenus || []).slice(-30),
       reports: s.reports || {}, usage: use || [],
+      // deno-lint-ignore no-explicit-any
+      weights: Object.keys(s.days || {}).filter((k) => k <= today).sort().map((k) => ({ d: k, w: num(s.days[k].weight), f: num(s.days[k].fat) })).filter((x: any) => x.w != null || x.f != null),
     });
   }
 
@@ -80,6 +85,9 @@ Deno.serve(async (req) => {
     const ds = r?.data?.days || {};
     const rec = Object.keys(ds).filter((k) => k <= today && hasMeals(ds[k])).sort();
     const mine = (use || []).filter((x) => x.user_id === u.id);
+    const ws = Object.keys(ds).filter((k) => k <= today && num(ds[k].weight) != null).sort().map((k) => ({ d: k, w: num(ds[k].weight) as number }));
+    const from14 = addDays(today, -14);
+    const w14 = ws.filter((x) => x.d >= from14);
     return {
       id: u.id,
       email: r?.email || u.email || "",
@@ -90,6 +98,10 @@ Deno.serve(async (req) => {
       today: mine.filter((x) => x.day === today).reduce((a, x) => a + x.count, 0),
       month: mine.reduce((a, x) => a + x.count, 0),
       recToday: rec.includes(today),
+      wFirst: ws.length ? ws[0].w : null,
+      wLast: ws.length ? ws[ws.length - 1].w : null,
+      wLastDay: ws.length ? ws[ws.length - 1].d : null,
+      w14: w14.length >= 2 ? Math.round((w14[w14.length - 1].w - w14[0].w) * 10) / 10 : null,
     };
   });
   return json({ today, list });
